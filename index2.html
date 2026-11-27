@@ -636,6 +636,89 @@
       border-radius: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer;
     }
 
+    /* Megbízólevél modal */
+    .ml-modal {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.25);
+      width: 95%; max-width: 520px;
+      max-height: 85vh;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .ml-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--c-primary);
+      color: #fff;
+      font-size: 15px; font-weight: 700;
+    }
+    .ml-close {
+      background: none; border: none; color: #fff;
+      font-size: 20px; cursor: pointer; line-height: 1; padding: 0 4px;
+    }
+    .ml-close:hover { opacity: .7; }
+    .ml-body {
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .ml-body label {
+      display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; color: #333;
+    }
+    .ml-body label input, .ml-body label textarea {
+      display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+      border: 1px solid #ccc; border-radius: 4px; font: inherit; font-size: 14px;
+      outline: none;
+    }
+    .ml-body label input:focus, .ml-body label textarea:focus {
+      border-color: var(--c-primary-light); box-shadow: 0 0 0 2px rgba(0,113,114,.15);
+    }
+    .ml-body textarea { resize: vertical; min-height: 60px; }
+    .ml-status {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 14px; padding: 8px 12px;
+      border-radius: 6px; font-size: 13px; font-weight: 600;
+    }
+    .ml-status.draft { background: #fef3e2; color: #b8860b; }
+    .ml-status.sent { background: #e0f0ff; color: #1a6faa; }
+    .ml-status.completed { background: #d4edda; color: #1e7e34; }
+    .ml-link-row {
+      display: flex; gap: 6px; align-items: center; margin: 14px 0;
+    }
+    .ml-link-row input {
+      flex: 1; padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px;
+      font-size: 12px; font-family: monospace; background: #f8f8f8; outline: none;
+    }
+    .ml-link-row button {
+      padding: 8px 14px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer;
+      border: none; background: var(--c-primary); color: #fff; white-space: nowrap;
+    }
+    .ml-link-row button:hover { background: var(--c-primary-light); }
+    .ml-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid #eee;
+    }
+    .ml-footer button {
+      padding: 8px 20px; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .ml-footer .btn-create {
+      background: var(--c-primary); border: none; color: #fff;
+    }
+    .ml-footer .btn-create:hover { background: var(--c-primary-light); }
+    .ml-footer .btn-save {
+      background: var(--c-primary); border: none; color: #fff;
+    }
+    .ml-footer .btn-save:hover { background: var(--c-primary-light); }
+    .ml-footer .btn-cancel {
+      background: #fff; border: 1px solid #ccc; color: #333;
+    }
+    .ml-footer .btn-cancel:hover { background: #f5f5f5; }
+    .ml-footer .btn-view {
+      background: #e7eef3; border: 1px solid #b9cbd6; color: var(--c-primary); margin-right: auto;
+    }
+    .ml-footer .btn-view:hover { background: #d6e4ed; }
+
     /* Note modal (mobile) */
     .note-modal-overlay {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45);
@@ -693,6 +776,7 @@
         <button id="addRow" class="tbtn" title="Új sor"><i class="fi fi-br-plus"></i></button>
         <button id="delRow" class="tbtn" title="Törlés" disabled><i class="fi fi-rs-trash"></i></button>
         <button id="hideRow" class="tbtn" title="Elrejtés / Megjelenítés" disabled><i class="fi fi-rs-crossed-eye"></i></button>
+        <button id="mlBtn" class="tbtn" title="Megbízólevél" disabled><i class="fi fi-rs-document-signed"></i></button>
         <button id="statsBtn" class="tbtn" title="Statisztika"><i class="fi fi-rs-chart-histogram"></i></button>
         <button id="googleSyncBtn" class="tbtn" title="Google Névjegyek szinkron"><i class="fi fi-rs-address-book"></i></button>
         <button id="settingsBtn" class="tbtn" title="Beállítások"><i class="fi fi-rs-settings"></i></button>
@@ -741,6 +825,18 @@
         <button class="btn-cancel" id="settingsCancel">Megse</button>
         <button class="btn-ok" id="settingsOk">OK</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Megbízólevél modal -->
+  <div class="modal-overlay" id="mlOverlay">
+    <div class="ml-modal">
+      <div class="ml-header">
+        <span>Megbízólevél</span>
+        <button class="ml-close" id="mlClose">&times;</button>
+      </div>
+      <div class="ml-body" id="mlBody"></div>
+      <div class="ml-footer" id="mlFooter"></div>
     </div>
   </div>
 
@@ -1555,6 +1651,7 @@
     });
     btnDel.disabled = !selectedId;
     btnHide.disabled = !selectedId;
+    mlBtn.disabled = !selectedId;
     // Update hide button label
     if (selectedId) {
       const r = rows.find(x => x.id === selectedId);
@@ -2171,6 +2268,168 @@
     });
     quickToast('Alapertelmezett szinek visszaallitva');
   });
+
+  // === MEGBÍZÓLEVÉL ===
+  const ML_BASE_URL = window.location.href.replace(/[^/]*$/, '') + 'megbizolevel.html';
+  const mlBtn = document.getElementById('mlBtn');
+  const mlOverlay = document.getElementById('mlOverlay');
+  const mlBody = document.getElementById('mlBody');
+  const mlFooter = document.getElementById('mlFooter');
+  const mlClose = document.getElementById('mlClose');
+
+  function generateToken(len) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const arr = new Uint8Array(len || 10);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, b => chars[b % chars.length]).join('');
+  }
+
+  function mlLink(token) {
+    return ML_BASE_URL + '?t=' + token;
+  }
+
+  function closeMlModal() { mlOverlay.classList.remove('open'); }
+  mlClose.addEventListener('click', closeMlModal);
+  mlOverlay.addEventListener('click', (e) => { if (e.target === mlOverlay) closeMlModal(); });
+
+  mlBtn.addEventListener('click', async () => {
+    if (!selectedId) return;
+    const r = rows.find(x => x.id === selectedId);
+    if (!r) return;
+    mlOverlay.classList.add('open');
+    mlBody.innerHTML = '<div style="text-align:center;padding:20px;color:#888;"><div class="spinner" style="display:inline-block;margin-right:8px;width:16px;height:16px;border:2px solid #ddd;border-top-color:var(--c-primary-light);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;"></div> Betöltés...</div>';
+    mlFooter.innerHTML = '';
+
+    try {
+      const { data: existing, error: err } = await db.from('megbizolevels').select('*').eq('job_id', r.id);
+      if (err) throw err;
+
+      if (existing && existing.length > 0) {
+        renderMlExisting(r, existing[0]);
+      } else {
+        renderMlNew(r);
+      }
+    } catch (e) {
+      console.error('ML load error:', e);
+      mlBody.innerHTML = '<div style="color:var(--c-danger);padding:20px;">Hiba a megbízólevél betöltésekor. Ellenőrizd, hogy a megbizolevels tábla létezik-e a Supabase-ben.</div>';
+      mlFooter.innerHTML = '<button class="btn-cancel" onclick="closeMlModal()">Bezárás</button>';
+    }
+  });
+
+  function renderMlNew(r) {
+    const jobName = r.short_name || r.nev || '';
+    mlBody.innerHTML = `
+      <p style="margin-bottom:14px;color:#555;font-size:13px;">Megbízólevél létrehozása: <b>${jobName}</b></p>
+      <label>Település<input id="mlTelep" type="text" maxlength="100" value="" placeholder="pl. Tolmács"></label>
+      <label>Helyrajzi szám<input id="mlHrsz" type="text" maxlength="100" value="" placeholder="pl. 0133/25"></label>
+      <label>Munkálatok célja<textarea id="mlCel" maxlength="350" placeholder="pl. telekhatár kitűzése"></textarea></label>
+      <label>Keltezés helye<input id="mlHely" type="text" maxlength="100" value="" placeholder="pl. Tolmács"></label>
+    `;
+    mlFooter.innerHTML = `
+      <button class="btn-cancel" onclick="closeMlModal()">Mégse</button>
+      <button class="btn-create" id="mlCreate">Létrehozás</button>
+    `;
+    document.getElementById('mlCreate').addEventListener('click', () => createMl(r));
+  }
+
+  async function createMl(r) {
+    const token = generateToken(10);
+    const record = {
+      job_id: r.id,
+      token: token,
+      telep: document.getElementById('mlTelep')?.value.trim() || null,
+      hrsz: document.getElementById('mlHrsz')?.value.trim() || null,
+      cel: document.getElementById('mlCel')?.value.trim() || null,
+      hely: document.getElementById('mlHely')?.value.trim() || null,
+      status: 'draft',
+    };
+
+    try {
+      const { data, error: err } = await db.from('megbizolevels').insert(record).select().single();
+      if (err) throw err;
+      quickToast('Megbízólevél létrehozva');
+      renderMlExisting(r, data);
+    } catch (e) {
+      console.error('ML create error:', e);
+      quickToast('Hiba a létrehozáskor');
+    }
+  }
+
+  function renderMlExisting(r, ml) {
+    const jobName = r.short_name || r.nev || '';
+    const link = mlLink(ml.token);
+    const statusLabels = { draft: 'Vázlat', sent: 'Kiküldve', completed: 'Kitöltve' };
+    const statusClass = ml.status || 'draft';
+    const statusLabel = statusLabels[statusClass] || statusClass;
+
+    mlBody.innerHTML = `
+      <p style="margin-bottom:10px;color:#555;font-size:13px;">Megbízólevél: <b>${jobName}</b></p>
+      <div class="ml-status ${statusClass}">${statusLabel}</div>
+      <label>Település<input id="mlTelep" type="text" maxlength="100" value="${ml.telep || ''}"></label>
+      <label>Helyrajzi szám<input id="mlHrsz" type="text" maxlength="100" value="${ml.hrsz || ''}"></label>
+      <label>Munkálatok célja<textarea id="mlCel" maxlength="350">${ml.cel || ''}</textarea></label>
+      <label>Keltezés helye<input id="mlHely" type="text" maxlength="100" value="${ml.hely || ''}"></label>
+      <div class="ml-link-row">
+        <input id="mlLinkInput" value="${link}" readonly />
+        <button id="mlCopyBtn">Másolás</button>
+      </div>
+      ${ml.status === 'draft' ? '<p style="font-size:12px;color:#888;">A "Kiküldés" gomb státuszt vált, hogy az ügyfél láthassa az előre kitöltött mezőket.</p>' : ''}
+    `;
+
+    let footerHtml = '<button class="btn-view" id="mlViewBtn">Megnyitás</button>';
+    if (ml.status === 'draft') {
+      footerHtml += '<button class="btn-cancel" onclick="closeMlModal()">Mégse</button>';
+      footerHtml += '<button class="btn-save" id="mlSaveBtn">Mentés</button>';
+      footerHtml += '<button class="btn-create" id="mlSendBtn">Kiküldés</button>';
+    } else {
+      footerHtml += '<button class="btn-cancel" onclick="closeMlModal()">Bezárás</button>';
+      footerHtml += '<button class="btn-save" id="mlSaveBtn">Mentés</button>';
+    }
+    mlFooter.innerHTML = footerHtml;
+
+    document.getElementById('mlCopyBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(link).then(() => {
+        quickToast('Link másolva');
+        document.getElementById('mlCopyBtn').textContent = '✓';
+        setTimeout(() => { const btn = document.getElementById('mlCopyBtn'); if (btn) btn.textContent = 'Másolás'; }, 1500);
+      });
+    });
+
+    document.getElementById('mlViewBtn').addEventListener('click', () => {
+      window.open(link, '_blank');
+    });
+
+    document.getElementById('mlSaveBtn')?.addEventListener('click', () => saveMlFields(ml, false));
+
+    document.getElementById('mlSendBtn')?.addEventListener('click', () => {
+      saveMlFields(ml, true);
+    });
+  }
+
+  async function saveMlFields(ml, markSent) {
+    const updates = {
+      telep: document.getElementById('mlTelep')?.value.trim() || null,
+      hrsz: document.getElementById('mlHrsz')?.value.trim() || null,
+      cel: document.getElementById('mlCel')?.value.trim() || null,
+      hely: document.getElementById('mlHely')?.value.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    if (markSent) updates.status = 'sent';
+
+    try {
+      const { data, error: err } = await db.from('megbizolevels').update(updates).eq('id', ml.id).select().single();
+      if (err) throw err;
+      Object.assign(ml, data);
+      quickToast(markSent ? 'Kiküldve – link másolható' : 'Mentve');
+      if (markSent) {
+        const r = rows.find(x => x.id === selectedId);
+        if (r) renderMlExisting(r, ml);
+      }
+    } catch (e) {
+      console.error('ML save error:', e);
+      quickToast('Mentési hiba');
+    }
+  }
 
   // === GOOGLE CONTACTS SYNC ===
   const GOOGLE_CLIENT_ID = '189449373550-v8tobb669d3p0m6ddqqlfpvlqb503fi1.apps.googleusercontent.com';

@@ -1,0 +1,302 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b2947"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Megbízólevél – online adatlap</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#0b2947;font:15px system-ui,sans-serif}
+header{background:#0b2947;color:white;padding:22px max(20px,calc((100% - 1250px)/2))}
+header h1{font-size:24px;margin:0 0 5px}header p{margin:0;color:#d0e0e8}
+main{max-width:1290px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:24px;align-items:start}
+section,form{background:white;border:1px solid #d9e3e9;border-radius:12px;padding:22px}
+h2{font-size:17px;margin:0 0 16px}
+fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:700;margin-bottom:10px;color:#0b2947}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:10px}
+input,textarea{display:block;width:100%;font:inherit;font-weight:400;padding:10px;border:1px solid #b9cbd6;border-radius:6px;margin-top:5px;color:#172b3a;background:white}
+input:focus,textarea:focus{outline:2px solid #00a99a;outline-offset:1px}
+input.prefilled{background:#f0faf0;border-color:#8cc8a0}
+textarea{resize:vertical;min-height:65px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fixed{background:#eef3f7;padding:12px;border-radius:6px;line-height:1.6;font-size:13px;margin-bottom:20px}
+button{border:0;border-radius:7px;padding:12px 15px;font:inherit;font-weight:700;cursor:pointer;background:#007f76;color:white}
+button.secondary{background:#e7eef3;color:#0b2947}
+small{display:block;color:#526777;line-height:1.5;margin-top:12px}
+.paper{background:#e4e9ed;padding:10px;border-radius:5px}
+canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 1px 6px #0002}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+#error{color:#a02626;font-size:13px;margin:8px 0}
+#openpdf{display:none;margin-top:12px;color:#007f76;font-weight:700;overflow-wrap:anywhere}
+#openpdf[href]{display:block}
+#status{margin-top:10px;color:#526777;font-size:13px}
+#saveStatus{font-size:12px;color:#007f76;text-align:center;padding:4px;min-height:20px}
+.error-page{display:flex;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:40px}
+.error-page h2{color:#a02626;margin-bottom:10px}
+.error-page p{color:#526777}
+.loading-page{display:flex;align-items:center;justify-content:center;min-height:60vh;gap:12px;color:#526777}
+.spinner{width:24px;height:24px;border:3px solid #d0e0e8;border-top-color:#0b2947;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+main>*{min-width:0}fieldset{min-width:0}label{min-width:0}
+input,textarea{min-width:0;max-width:100%;font-size:16px;min-height:46px}
+button{min-height:48px}
+@media(max-width:780px){main{grid-template-columns:1fr;padding:12px}section,form{padding:16px}
+header{padding:18px 16px}header h1{font-size:22px}main{gap:14px;max-width:580px}
+.actions{flex-direction:column}.actions button{width:100%}.paper{padding:5px}}
+@media(max-width:480px){.pair{grid-template-columns:1fr;gap:0}
+input[type=date]{appearance:none;-webkit-appearance:none;min-height:46px}
+main{padding:10px}section,form{padding:14px}}
+@media print{@page{size:A4;margin:0}body,main,section,.paper{display:block;margin:0;padding:0;background:white;border:0}
+header,form,section h2,section small{display:none}canvas{width:210mm;height:297mm;box-shadow:none}
+#openpdf,#status,#saveStatus{display:none!important}}
+</style></head><body>
+<header><h1>Megbízólevél</h1><p>Földmérési munkálatok – online adatlap</p></header>
+
+<div id="loadingPage" class="loading-page"><div class="spinner"></div> Betöltés...</div>
+<div id="errorPage" class="error-page" style="display:none"><div><h2 id="errorTitle">Hiba</h2><p id="errorMsg">Az adatlap nem található.</p></div></div>
+
+<main id="mainContent" style="display:none">
+<form id="form" autocomplete="off" method="post">
+<fieldset><legend>1. Megbízó adatai</legend>
+<label>Teljes név<input name="nev" required maxlength="120" autocomplete="off"></label>
+<label>Lakcím<input name="cim" required maxlength="220" autocomplete="off" placeholder="Irányítószám, település, utca, házszám"></label>
+<div class="pair">
+<label>Születési hely<input name="szhely" required maxlength="100"></label>
+<label>Születési idő<input name="szido" type="date" required></label>
+</div>
+<label>Anyja neve (születési neve)<input name="anya" required maxlength="120"></label>
+</fieldset>
+<fieldset><legend>2. Földmérési munka</legend>
+<div class="pair">
+<label>Település<input name="telep" required maxlength="100"></label>
+<label>Helyrajzi szám<input name="hrsz" required maxlength="100" placeholder="pl. 0133/25"></label>
+</div>
+<label>Munkálatok célja<textarea name="cel" required maxlength="350" placeholder="pl. telekhatár kitűzése"></textarea></label>
+</fieldset>
+<fieldset><legend>3. Keltezés</legend>
+<div class="pair">
+<label>Keltezés helye<input name="hely" required maxlength="100"></label>
+<label>Dátum<input type="date" name="datum" required></label>
+</div>
+</fieldset>
+<div class="fixed"><strong>Megbízott földmérő</strong><br>Csóri Miklós · 11234<br>2657 Tolmács, Zarándok út 19.</div>
+<div id="saveStatus"></div>
+<div class="actions">
+<button type="submit">PDF letöltése</button>
+<button class="secondary" type="button" id="reset">Mezők törlése</button>
+</div>
+<div id="error" role="alert"></div>
+<div id="status" role="status" aria-live="polite"></div>
+<a id="openpdf" target="_blank" rel="noopener noreferrer">PDF megnyitása / mentése (telefonon is)</a>
+<small>Az adatok kizárólag a megbízólevél elkészítéséhez kerülnek felhasználásra.</small>
+</form>
+<section>
+<h2>Élő PDF-előnézet · A4</h2>
+<div class="paper"><canvas id="page" width="1785" height="2526" aria-label="Megbízólevél előnézete"></canvas></div>
+<small>A dokumentum a feltöltött minta tipográfiáját és elrendezését követi.</small>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://jkgtnngehhkmatevsymo.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImprZ3RubmdlaGhrbWF0ZXZzeW1vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAwNTA0NjMsImV4cCI6MjA4NTYyNjQ2M30.o6DbiL5ZN0CD-Obuftk_08Ii4t0uYWMqkJg5h5lt_vI';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const FIELDS = ['nev','cim','szhely','szido','anya','telep','hrsz','cel','hely','datum'];
+const loadingPage = document.getElementById('loadingPage');
+const errorPage = document.getElementById('errorPage');
+const mainContent = document.getElementById('mainContent');
+const form = document.getElementById('form');
+const page = document.getElementById('page');
+const ctx = page.getContext('2d');
+const error = document.getElementById('error');
+const saveStatusEl = document.getElementById('saveStatus');
+
+let _record = null;
+let _token = null;
+
+function showError(title, msg) {
+  loadingPage.style.display = 'none';
+  mainContent.style.display = 'none';
+  errorPage.style.display = 'flex';
+  document.getElementById('errorTitle').textContent = title;
+  document.getElementById('errorMsg').textContent = msg;
+}
+
+function showMain() {
+  loadingPage.style.display = 'none';
+  errorPage.style.display = 'none';
+  mainContent.style.display = '';
+}
+
+// Get token from URL
+const urlParams = new URLSearchParams(window.location.search);
+_token = urlParams.get('t');
+
+if (!_token) {
+  showError('Hiányzó azonosító', 'Ez a hivatkozás nem tartalmaz érvényes megbízólevél-azonosítót.');
+} else {
+  loadRecord();
+}
+
+async function loadRecord() {
+  try {
+    const { data, error: err } = await db.from('megbizolevels').select('*').eq('token', _token).single();
+    if (err || !data) {
+      showError('Nem található', 'Ez a megbízólevél nem létezik vagy a hivatkozás érvénytelen.');
+      return;
+    }
+    _record = data;
+    populateForm();
+    showMain();
+    draw();
+  } catch (e) {
+    showError('Hiba', 'Nem sikerült betölteni az adatlapot. Próbáld újra később.');
+  }
+}
+
+function populateForm() {
+  for (const f of FIELDS) {
+    const el = form.elements[f];
+    if (!el) continue;
+    const val = _record[f] || '';
+    el.value = val;
+    if (val && _record.status === 'sent') {
+      el.classList.add('prefilled');
+    }
+  }
+  if (!form.elements.datum.value) {
+    form.elements.datum.value = today();
+  }
+  form.elements.szido.max = today();
+}
+
+// Auto-save on input change
+let _saveTimer = null;
+form.addEventListener('input', () => {
+  error.textContent = '';
+  draw();
+  clearTimeout(_saveTimer);
+  saveStatusEl.textContent = 'Mentés...';
+  _saveTimer = setTimeout(saveFields, 800);
+});
+
+async function saveFields() {
+  if (!_record || !_token) return;
+  const updates = {};
+  for (const f of FIELDS) {
+    const el = form.elements[f];
+    if (el) updates[f] = el.value.trim() || null;
+  }
+  updates.updated_at = new Date().toISOString();
+
+  // Check if all required fields are filled
+  const allFilled = updates.nev && updates.cim && updates.szhely && updates.szido && updates.anya
+    && updates.telep && updates.hrsz && updates.cel && updates.hely && updates.datum;
+  if (allFilled && _record.status !== 'draft') {
+    updates.status = 'completed';
+  }
+
+  try {
+    const { error: err } = await db.from('megbizolevels').update(updates).eq('token', _token);
+    if (err) throw err;
+    Object.assign(_record, updates);
+    saveStatusEl.textContent = 'Mentve ✓';
+    setTimeout(() => { if (saveStatusEl.textContent === 'Mentve ✓') saveStatusEl.textContent = ''; }, 2000);
+  } catch (e) {
+    console.error('Save error:', e);
+    saveStatusEl.textContent = 'Mentési hiba!';
+  }
+}
+
+// === PDF RENDERING ===
+const W=595,H=842,L=70.9,R=524.3;
+const months=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+
+function today(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+
+function val(n){return form.elements[n].value.trim()||'………………'}
+function date(n,formal){let v=form.elements[n].value;if(!v)return '………………';let [y,m,d]=v.split('-');return formal?`${y}. év ${months[+m-1]} hó ${+d}. nap.`:`${y}. ${m}. ${d}.`}
+
+function font(style){ctx.font=`${style||''} 12px "Times New Roman", "Liberation Serif", serif`.trim()}
+function text(t,x,y,style){font(style);ctx.fillText(t,x,y)}
+function center(t,x,y,style){font(style);ctx.fillText(t,x-ctx.measureText(t).width/2,y)}
+
+function para(t,y,style,justify){
+  font(style);
+  let words=t.split(/\s+/),lines=[],line='';
+  for(let w of words){
+    if(line&&ctx.measureText(line+' '+w).width>R-L){lines.push(line);line=''}
+    while(ctx.measureText(w).width>R-L){let k=1;while(k<w.length&&ctx.measureText(w.slice(0,k+1)).width<=R-L)k++;if(line){lines.push(line);line=''}lines.push(w.slice(0,k));w=w.slice(k)}
+    line+=(line?' ':'')+w
+  }
+  if(line)lines.push(line);
+  for(let i=0;i<lines.length;i++){
+    let s=lines[i];
+    if(justify&&i<lines.length-1&&s.includes(' ')){
+      let a=s.split(' '),width=a.reduce((p,w)=>p+ctx.measureText(w).width,0),gap=(R-L-width)/(a.length-1),x=L;
+      for(let w of a){ctx.fillText(w,x,y);x+=ctx.measureText(w).width+gap}
+    }else ctx.fillText(s,L,y);
+    y+=13.8
+  }
+  return y
+}
+
+function draw(){
+  ctx.setTransform(3,0,0,3,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle='#000';
+  center('MEGBÍZÓLEVÉL',W/2,139,'bold');
+  let y=166;
+  y=para(`Alulírott ${val('nev')} (születési hely: ${val('szhely')}, születési idő: ${date('szido')}, anyja neve: ${val('anya')}), ${val('cim')} alatti lakos megbízom Csóri Miklós (címe: 2657 Tolmács, Zarándok út 19.) 11234 földmérő igazolvány számú földmérőt, hogy a ${val('telep')} településen ${val('hrsz')} helyrajzi számú földrészleten ${val('cel')} céljából földmérési munkálatokat végezzen.`,y,'',true);
+  y=Math.max(y+14,277);
+  y=para('A földmérési és térképészeti tevékenységről szóló 2012. évi XLVI. törvény 24. §',y)+14;
+  y=para('(1) bekezdése értelmében: „A földmérő a mérés helyét, illetve a földmérési jelet bármely ingatlanon át megközelítheti, azokon mérést végezhet, és ideiglenes földmérési jelet helyezhet el."',y,'italic',true)+14;
+  y=para('(3) bekezdése értelmében: „Az ingatlan, illetve az építmény tulajdonosa vagy használója az (1) bekezdésben felsorolt munkák végzését tűrni köteles, azok elvégzését nem akadályozhatja."',y,'italic',true)+42;
+  y=para(`Kelt: ${val('hely')}, ${date('datum',true)}`,y);
+  y+=35;center('………………………',469,y);center('megbízó aláírása',469,y+14);
+  return y+14<800
+}
+
+function pdf(){
+  let data=atob(page.toDataURL('image/jpeg',.97).split(',')[1]);
+  let jpg=Uint8Array.from(data,c=>c.charCodeAt(0));
+  let enc=new TextEncoder(),parts=[],offsets=[0],pos=0;
+  function push(v){let b=typeof v==='string'?enc.encode(v):v;parts.push(b);pos+=b.length}
+  function obj(n,s,stream){offsets[n]=pos;push(n+' 0 obj\n'+s);if(stream){push('\nstream\n');push(stream);push('\nendstream')}push('\nendobj\n')}
+  push('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.22 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+  let c=enc.encode('q 595.22 0 0 842 0 0 cm /Im0 Do Q');
+  obj(5,`<< /Length ${c.length} >>`,c);
+  let x=pos;
+  push('xref\n0 6\n0000000000 65535 f \n');
+  for(let i=1;i<=5;i++)push(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'})
+}
+
+let activeUrl=null;
+const openpdf=document.getElementById('openpdf'),statusEl=document.getElementById('status');
+function clearPDF(){if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=null;openpdf.removeAttribute('href');statusEl.textContent=''}
+
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!draw()){error.textContent='A szöveg túl hosszú az egyoldalas nyomtatványhoz.';return}
+  clearPDF();
+  let url=URL.createObjectURL(pdf());
+  let a=document.createElement('a');
+  activeUrl=url;openpdf.href=url;
+  a.href=url;
+  a.download='Megbizolevel_'+val('telep').replace(/[^\p{L}\p{N}-]+/gu,'_')+'_'+val('hrsz').replace(/[^\p{L}\p{N}-]+/gu,'-')+'.pdf';
+  document.body.appendChild(a);a.click();a.remove();
+  statusEl.textContent='A PDF elkészült. Ha a letöltés nem indult el, használd az alábbi hivatkozást.';
+  saveFields();
+});
+
+document.getElementById('reset').onclick=()=>{
+  if(confirm('Törlöd a saját adataidat? (A földmérő által előre kitöltött adatok megmaradnak.)')){
+    clearPDF();
+    ['nev','cim','szhely','szido','anya'].forEach(f=>{form.elements[f].value='';});
+    if(!_record?.datum) form.elements.datum.value=today();
+    error.textContent='';draw();
+    saveFields();
+  }
+};
+</script>
+</body></html>
