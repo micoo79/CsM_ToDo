@@ -2316,19 +2316,40 @@
     }
   });
 
+  const ML_CEL_OPTIONS = [
+    {value:'', label:'— válasszon —'},
+    {value:'épületfeltüntetés céljából', label:'Épületfeltüntetés'},
+    {value:'kitűzés céljából', label:'Kitűzés'},
+    {value:'telekalakítás céljából', label:'Telekalakítás'},
+    {value:'egyéb földmérés céljából', label:'Egyéb földmérés'},
+  ];
+
+  function mlCelSelect(selected) {
+    return '<select id="mlCel" style="width:100%;padding:8px;border:1px solid #d9e3e9;border-radius:6px;font:inherit;background:#fff">'
+      + ML_CEL_OPTIONS.map(o => `<option value="${o.value}"${o.value === (selected||'') ? ' selected' : ''}>${o.label}</option>`).join('')
+      + '</select>';
+  }
+
+  function mlBindTelepToHely() {
+    const t = document.getElementById('mlTelep');
+    const h = document.getElementById('mlHely');
+    if (t && h) t.addEventListener('input', () => { h.value = t.value; });
+  }
+
   function renderMlNew(r) {
     const jobName = r.short_name || r.nev || '';
     mlBody.innerHTML = `
       <p style="margin-bottom:14px;color:#555;font-size:13px;">Megbízólevél létrehozása: <b>${jobName}</b></p>
       <label>Település<input id="mlTelep" type="text" maxlength="100" value="" placeholder="pl. Tolmács"></label>
       <label>Helyrajzi szám<input id="mlHrsz" type="text" maxlength="100" value="" placeholder="pl. 0133/25"></label>
-      <label>Munkálatok célja<textarea id="mlCel" maxlength="350" placeholder="pl. telekhatár kitűzése"></textarea></label>
+      <label>Munkálatok célja${mlCelSelect('')}</label>
       <label>Keltezés helye<input id="mlHely" type="text" maxlength="100" value="" placeholder="pl. Tolmács"></label>
     `;
     mlFooter.innerHTML = `
       <button class="btn-cancel" onclick="closeMlModal()">Mégse</button>
       <button class="btn-create" id="mlCreate">Létrehozás</button>
     `;
+    mlBindTelepToHely();
     document.getElementById('mlCreate').addEventListener('click', () => createMl(r));
   }
 
@@ -2367,7 +2388,7 @@
       <div class="ml-status ${statusClass}">${statusLabel}</div>
       <label>Település<input id="mlTelep" type="text" maxlength="100" value="${ml.telep || ''}"></label>
       <label>Helyrajzi szám<input id="mlHrsz" type="text" maxlength="100" value="${ml.hrsz || ''}"></label>
-      <label>Munkálatok célja<textarea id="mlCel" maxlength="350">${ml.cel || ''}</textarea></label>
+      <label>Munkálatok célja${mlCelSelect(ml.cel || '')}</label>
       <label>Keltezés helye<input id="mlHely" type="text" maxlength="100" value="${ml.hely || ''}"></label>
       <div class="ml-link-row">
         <input id="mlLinkInput" value="${link}" readonly />
@@ -2386,6 +2407,7 @@
       footerHtml += '<button class="btn-save" id="mlSaveBtn">Mentés</button>';
     }
     mlFooter.innerHTML = footerHtml;
+    mlBindTelepToHely();
 
     document.getElementById('mlCopyBtn').addEventListener('click', () => {
       navigator.clipboard.writeText(link).then(() => {

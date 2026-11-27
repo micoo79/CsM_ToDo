@@ -1,4 +1,8 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b2947"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Megbízólevél – online adatlap</title>
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b2947">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Megbízólevél – online adatlap</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f7;color:#0b2947;font:15px system-ui,sans-serif}
@@ -9,22 +13,21 @@ section,form{background:white;border:1px solid #d9e3e9;border-radius:12px;paddin
 h2{font-size:17px;margin:0 0 16px}
 fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:700;margin-bottom:10px;color:#0b2947}
 label{display:block;font-size:13px;font-weight:600;margin-bottom:10px}
-input,textarea{display:block;width:100%;font:inherit;font-weight:400;padding:10px;border:1px solid #b9cbd6;border-radius:6px;margin-top:5px;color:#172b3a;background:white}
-input:focus,textarea:focus{outline:2px solid #00a99a;outline-offset:1px}
-input.prefilled{background:#f0faf0;border-color:#8cc8a0}
+input,select,textarea{display:block;width:100%;font:inherit;font-weight:400;padding:10px;border:1px solid #b9cbd6;border-radius:6px;margin-top:5px;color:#172b3a;background:white}
+input:focus,select:focus,textarea:focus{outline:2px solid #00a99a;outline-offset:1px}
+input.prefilled,select.prefilled,textarea.prefilled{background:#f0faf0;border-color:#8cc8a0}
 textarea{resize:vertical;min-height:65px}
+select{appearance:auto;-webkit-appearance:auto;cursor:pointer}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fixed{background:#eef3f7;padding:12px;border-radius:6px;line-height:1.6;font-size:13px;margin-bottom:20px}
 button{border:0;border-radius:7px;padding:12px 15px;font:inherit;font-weight:700;cursor:pointer;background:#007f76;color:white}
 button.secondary{background:#e7eef3;color:#0b2947}
+button:disabled{opacity:.5;cursor:not-allowed}
 small{display:block;color:#526777;line-height:1.5;margin-top:12px}
 .paper{background:#e4e9ed;padding:10px;border-radius:5px}
-canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 1px 6px #0002}
+canvas#page{display:block;width:100%;height:auto;background:white;box-shadow:0 1px 6px #0002}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 #error{color:#a02626;font-size:13px;margin:8px 0}
-#openpdf{display:none;margin-top:12px;color:#007f76;font-weight:700;overflow-wrap:anywhere}
-#openpdf[href]{display:block}
-#status{margin-top:10px;color:#526777;font-size:13px}
 #saveStatus{font-size:12px;color:#007f76;text-align:center;padding:4px;min-height:20px}
 .error-page{display:flex;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:40px}
 .error-page h2{color:#a02626;margin-bottom:10px}
@@ -32,18 +35,65 @@ canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 1px 6p
 .loading-page{display:flex;align-items:center;justify-content:center;min-height:60vh;gap:12px;color:#526777}
 .spinner{width:24px;height:24px;border:3px solid #d0e0e8;border-top-color:#0b2947;border-radius:50%;animation:spin .6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* Signature preview in form */
+.sig-section{margin-bottom:20px}
+.sig-preview{background:#fafafa;border:1px dashed #b9cbd6;border-radius:6px;padding:12px;min-height:60px;display:flex;align-items:center;justify-content:center;margin-top:6px}
+.sig-preview img{max-width:200px;max-height:60px}
+.sig-preview .empty{color:#999;font-size:13px}
+.sig-btn{margin-top:8px;background:#0b2947;width:100%}
+.sig-btn:hover{background:#153d5e}
+
+/* Signature overlay — fullscreen landscape drawing */
+.sig-overlay{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100svh;height:100dvh;
+  z-index:1000;background:#0b2947;display:none;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.sig-overlay.show{display:block}
+.sig-rotate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:26px;text-align:center;padding:24px;color:#e2e8f0}
+.sig-rotate .phone{width:70px;height:120px;border:3px solid #00a99a;border-radius:12px;
+  position:relative;animation:tilt 2.2s ease-in-out infinite}
+.sig-rotate .phone::before{content:"";position:absolute;left:50%;bottom:7px;width:16px;height:3px;
+  background:#00a99a;border-radius:2px;transform:translateX(-50%)}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+.sig-rotate h2{font-size:21px}.sig-rotate p{color:#94a3b8;max-width:30ch;font-size:15px}
+.sig-area{position:absolute;inset:0;display:none}
+.sig-area.show{display:block}
+canvas#sig{position:absolute;left:0;top:0;width:calc(100% - 118px);height:100%;background:#fff;touch-action:none;cursor:crosshair}
+.sig-bar{position:absolute;right:0;top:0;width:118px;height:100%;background:#0b2947;
+  display:flex;flex-direction:column;gap:12px;padding:16px 12px;border-left:1px solid #334155}
+.sig-bar .hint{color:#94a3b8;font-size:11px;text-align:center;margin-bottom:2px}
+.sig-bar button{width:100%;padding:16px 0;font-size:16px;border-radius:7px}
+.sig-bar .done{background:#22c55e;color:#042008}
+.sig-bar .clear{background:transparent;color:#e2e8f0;border:1px solid #334155}
+.sig-bar .spacer{flex:1}
+.sig-bar .cancel{background:transparent;color:#94a3b8;border:1px solid #334155;font-size:13px;padding:11px 0}
+
+/* Sign-warning modal */
+.warn-modal{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+.warn-modal.show{display:flex}
+.warn-box{background:#fff;border-radius:12px;padding:24px 28px;max-width:360px;width:90%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.warn-box p{font-size:15px;line-height:1.6;margin-bottom:18px;color:#333}
+.warn-box button{width:100%}
+
+/* PDF download section */
+.pdf-actions{margin-top:14px;text-align:center}
+.pdf-actions button{width:100%}
+#openpdf{display:none;margin-top:12px;color:#007f76;font-weight:700;overflow-wrap:anywhere;text-align:center}
+#openpdf[href]{display:block}
+#pdfStatus{margin-top:10px;color:#526777;font-size:13px;text-align:center}
+
 main>*{min-width:0}fieldset{min-width:0}label{min-width:0}
-input,textarea{min-width:0;max-width:100%;font-size:16px;min-height:46px}
+input,select,textarea{min-width:0;max-width:100%;font-size:16px;min-height:46px}
 button{min-height:48px}
 @media(max-width:780px){main{grid-template-columns:1fr;padding:12px}section,form{padding:16px}
 header{padding:18px 16px}header h1{font-size:22px}main{gap:14px;max-width:580px}
 .actions{flex-direction:column}.actions button{width:100%}.paper{padding:5px}}
 @media(max-width:480px){.pair{grid-template-columns:1fr;gap:0}
-input[type=date]{appearance:none;-webkit-appearance:none;min-height:46px}
 main{padding:10px}section,form{padding:14px}}
 @media print{@page{size:A4;margin:0}body,main,section,.paper{display:block;margin:0;padding:0;background:white;border:0}
-header,form,section h2,section small{display:none}canvas{width:210mm;height:297mm;box-shadow:none}
-#openpdf,#status,#saveStatus{display:none!important}}
+header,form,section h2,section small,.pdf-actions{display:none}canvas#page{width:210mm;height:297mm;box-shadow:none}
+#openpdf,#pdfStatus,#saveStatus{display:none!important}.sig-overlay,.warn-modal{display:none!important}}
 </style></head><body>
 <header><h1>Megbízólevél</h1><p>Földmérési munkálatok – online adatlap</p></header>
 
@@ -51,46 +101,89 @@ header,form,section h2,section small{display:none}canvas{width:210mm;height:297m
 <div id="errorPage" class="error-page" style="display:none"><div><h2 id="errorTitle">Hiba</h2><p id="errorMsg">Az adatlap nem található.</p></div></div>
 
 <main id="mainContent" style="display:none">
-<form id="form" autocomplete="off" method="post">
+<form id="form" autocomplete="off">
 <fieldset><legend>1. Megbízó adatai</legend>
-<label>Teljes név<input name="nev" required maxlength="120" autocomplete="off"></label>
-<label>Lakcím<input name="cim" required maxlength="220" autocomplete="off" placeholder="Irányítószám, település, utca, házszám"></label>
+<label>Teljes név<input name="nev" maxlength="120" autocomplete="off"></label>
+<label>Lakcím<input name="cim" maxlength="220" autocomplete="off" placeholder="Irányítószám, település, utca, házszám"></label>
 <div class="pair">
-<label>Születési hely<input name="szhely" required maxlength="100"></label>
-<label>Születési idő<input name="szido" type="date" required></label>
+<label>Születési hely<input name="szhely" maxlength="100"></label>
+<label>Születési idő<input name="szido" type="text" maxlength="40" placeholder="pl. 1980. 01. 15."></label>
 </div>
-<label>Anyja neve (születési neve)<input name="anya" required maxlength="120"></label>
+<label>Anyja neve (születési neve)<input name="anya" maxlength="120"></label>
 </fieldset>
 <fieldset><legend>2. Földmérési munka</legend>
 <div class="pair">
-<label>Település<input name="telep" required maxlength="100"></label>
-<label>Helyrajzi szám<input name="hrsz" required maxlength="100" placeholder="pl. 0133/25"></label>
+<label>Település<input name="telep" maxlength="100"></label>
+<label>Helyrajzi szám<input name="hrsz" maxlength="100" placeholder="pl. 0133/25"></label>
 </div>
-<label>Munkálatok célja<textarea name="cel" required maxlength="350" placeholder="pl. telekhatár kitűzése"></textarea></label>
+<label>Munkálatok célja<select name="cel">
+<option value="">— válasszon —</option>
+<option value="épületfeltüntetés céljából">Épületfeltüntetés</option>
+<option value="kitűzés céljából">Kitűzés</option>
+<option value="telekalakítás céljából">Telekalakítás</option>
+<option value="egyéb földmérés céljából">Egyéb földmérés</option>
+</select></label>
 </fieldset>
 <fieldset><legend>3. Keltezés</legend>
 <div class="pair">
-<label>Keltezés helye<input name="hely" required maxlength="100"></label>
-<label>Dátum<input type="date" name="datum" required></label>
+<label>Keltezés helye<input name="hely" maxlength="100"></label>
+<label>Dátum<input type="date" name="datum"></label>
 </div>
 </fieldset>
 <div class="fixed"><strong>Megbízott földmérő</strong><br>Csóri Miklós · 11234<br>2657 Tolmács, Zarándok út 19.</div>
+
+<div class="sig-section" id="sigSection">
+<label>Megbízó aláírása</label>
+<div class="sig-preview" id="sigPreview"><span class="empty">Nincs aláírás</span></div>
+<button type="button" class="sig-btn" id="btnSign">Aláírás</button>
+</div>
+
 <div id="saveStatus"></div>
 <div class="actions">
-<button type="submit">PDF letöltése</button>
+<button type="button" id="btnSave">Mentés</button>
 <button class="secondary" type="button" id="reset">Mezők törlése</button>
 </div>
 <div id="error" role="alert"></div>
-<div id="status" role="status" aria-live="polite"></div>
-<a id="openpdf" target="_blank" rel="noopener noreferrer">PDF megnyitása / mentése (telefonon is)</a>
 <small>Az adatok kizárólag a megbízólevél elkészítéséhez kerülnek felhasználásra.</small>
 </form>
 <section>
 <h2>Élő PDF-előnézet · A4</h2>
 <div class="paper"><canvas id="page" width="1785" height="2526" aria-label="Megbízólevél előnézete"></canvas></div>
 <small>A dokumentum a feltöltött minta tipográfiáját és elrendezését követi.</small>
+<div class="pdf-actions">
+<button type="button" id="btnPdf">Letöltés PDF-ben</button>
+</div>
+<div id="pdfStatus"></div>
+<a id="openpdf" target="_blank" rel="noopener noreferrer">PDF megnyitása / mentése (telefonon is)</a>
 </section>
 </main>
+
+<!-- Signature overlay (fullscreen) -->
+<div class="sig-overlay" id="sigOv">
+<div class="sig-rotate" id="sigRotate">
+<div class="phone"></div>
+<h2>Fordítsd el a telefont</h2>
+<p>Az aláíráshoz fektesd fekvő (vízszintes) helyzetbe a készüléket.</p>
+</div>
+<div class="sig-area" id="sigArea">
+<canvas id="sig"></canvas>
+<div class="sig-bar">
+<div class="hint">Írj alá az ujjaddal</div>
+<button class="done" id="sigDone">KÉSZ</button>
+<button class="clear" id="sigClear">Töröl</button>
+<div class="spacer"></div>
+<button class="cancel" id="sigCancel">Mégse</button>
+</div>
+</div>
+</div>
+
+<!-- Warning modal -->
+<div class="warn-modal" id="warnModal">
+<div class="warn-box">
+<p>Mentés előtt kérek még egy aláírást a mezőbe.</p>
+<button type="button" id="warnOk">Rendben</button>
+</div>
+</div>
 
 <script>
 const SUPABASE_URL = 'https://jkgtnngehhkmatevsymo.supabase.co';
@@ -98,36 +191,34 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const FIELDS = ['nev','cim','szhely','szido','anya','telep','hrsz','cel','hely','datum'];
-const loadingPage = document.getElementById('loadingPage');
-const errorPage = document.getElementById('errorPage');
-const mainContent = document.getElementById('mainContent');
 const form = document.getElementById('form');
 const page = document.getElementById('page');
-const ctx = page.getContext('2d');
-const error = document.getElementById('error');
+const pCtx = page.getContext('2d');
+const errorEl = document.getElementById('error');
 const saveStatusEl = document.getElementById('saveStatus');
 
 let _record = null;
 let _token = null;
+let _signatureDataUrl = null;
+let _signatureImg = null;
 
 function showError(title, msg) {
-  loadingPage.style.display = 'none';
-  mainContent.style.display = 'none';
-  errorPage.style.display = 'flex';
+  document.getElementById('loadingPage').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'none';
+  const ep = document.getElementById('errorPage');
+  ep.style.display = 'flex';
   document.getElementById('errorTitle').textContent = title;
   document.getElementById('errorMsg').textContent = msg;
 }
 
 function showMain() {
-  loadingPage.style.display = 'none';
-  errorPage.style.display = 'none';
-  mainContent.style.display = '';
+  document.getElementById('loadingPage').style.display = 'none';
+  document.getElementById('errorPage').style.display = 'none';
+  document.getElementById('mainContent').style.display = '';
 }
 
-// Get token from URL
 const urlParams = new URLSearchParams(window.location.search);
 _token = urlParams.get('t');
-
 if (!_token) {
   showError('Hiányzó azonosító', 'Ez a hivatkozás nem tartalmaz érvényes megbízólevél-azonosítót.');
 } else {
@@ -137,12 +228,10 @@ if (!_token) {
 async function loadRecord() {
   try {
     const { data, error: err } = await db.from('megbizolevels').select('*').eq('token', _token).single();
-    if (err || !data) {
-      showError('Nem található', 'Ez a megbízólevél nem létezik vagy a hivatkozás érvénytelen.');
-      return;
-    }
+    if (err || !data) { showError('Nem található', 'Ez a megbízólevél nem létezik vagy a hivatkozás érvénytelen.'); return; }
     _record = data;
     populateForm();
+    if (data.signature) loadSignatureImage(data.signature);
     showMain();
     draw();
   } catch (e) {
@@ -154,22 +243,35 @@ function populateForm() {
   for (const f of FIELDS) {
     const el = form.elements[f];
     if (!el) continue;
-    const val = _record[f] || '';
-    el.value = val;
-    if (val && _record.status === 'sent') {
-      el.classList.add('prefilled');
-    }
+    const v = _record[f] || '';
+    el.value = v;
+    if (v && _record.status === 'sent') el.classList.add('prefilled');
   }
-  if (!form.elements.datum.value) {
-    form.elements.datum.value = today();
+  if (!form.elements.datum.value) form.elements.datum.value = today();
+}
+
+function loadSignatureImage(dataUrl) {
+  if (!dataUrl) { _signatureDataUrl = null; _signatureImg = null; updateSigPreview(); return; }
+  _signatureDataUrl = dataUrl;
+  const img = new Image();
+  img.onload = () => { _signatureImg = img; updateSigPreview(); draw(); };
+  img.onerror = () => { _signatureImg = null; updateSigPreview(); };
+  img.src = dataUrl;
+}
+
+function updateSigPreview() {
+  const prev = document.getElementById('sigPreview');
+  if (_signatureDataUrl && _signatureImg) {
+    prev.innerHTML = '<img src="' + _signatureDataUrl + '" alt="aláírás">';
+  } else {
+    prev.innerHTML = '<span class="empty">Nincs aláírás</span>';
   }
-  form.elements.szido.max = today();
 }
 
 // Auto-save on input change
 let _saveTimer = null;
 form.addEventListener('input', () => {
-  error.textContent = '';
+  errorEl.textContent = '';
   draw();
   clearTimeout(_saveTimer);
   saveStatusEl.textContent = 'Mentés...';
@@ -183,15 +285,11 @@ async function saveFields() {
     const el = form.elements[f];
     if (el) updates[f] = el.value.trim() || null;
   }
+  if (_signatureDataUrl) updates.signature = _signatureDataUrl;
   updates.updated_at = new Date().toISOString();
-
-  // Check if all required fields are filled
   const allFilled = updates.nev && updates.cim && updates.szhely && updates.szido && updates.anya
     && updates.telep && updates.hrsz && updates.cel && updates.hely && updates.datum;
-  if (allFilled && _record.status !== 'draft') {
-    updates.status = 'completed';
-  }
-
+  if (allFilled && _signatureDataUrl && _record.status !== 'draft') updates.status = 'completed';
   try {
     const { error: err } = await db.from('megbizolevels').update(updates).eq('token', _token);
     if (err) throw err;
@@ -204,99 +302,287 @@ async function saveFields() {
   }
 }
 
-// === PDF RENDERING ===
-const W=595,H=842,L=70.9,R=524.3;
-const months=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
-
-function today(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-
-function val(n){return form.elements[n].value.trim()||'………………'}
-function date(n,formal){let v=form.elements[n].value;if(!v)return '………………';let [y,m,d]=v.split('-');return formal?`${y}. év ${months[+m-1]} hó ${+d}. nap.`:`${y}. ${m}. ${d}.`}
-
-function font(style){ctx.font=`${style||''} 12px "Times New Roman", "Liberation Serif", serif`.trim()}
-function text(t,x,y,style){font(style);ctx.fillText(t,x,y)}
-function center(t,x,y,style){font(style);ctx.fillText(t,x-ctx.measureText(t).width/2,y)}
-
-function para(t,y,style,justify){
-  font(style);
-  let words=t.split(/\s+/),lines=[],line='';
-  for(let w of words){
-    if(line&&ctx.measureText(line+' '+w).width>R-L){lines.push(line);line=''}
-    while(ctx.measureText(w).width>R-L){let k=1;while(k<w.length&&ctx.measureText(w.slice(0,k+1)).width<=R-L)k++;if(line){lines.push(line);line=''}lines.push(w.slice(0,k));w=w.slice(k)}
-    line+=(line?' ':'')+w
+// Save button
+document.getElementById('btnSave').addEventListener('click', () => {
+  if (!_signatureDataUrl) {
+    document.getElementById('warnModal').classList.add('show');
+    return;
   }
-  if(line)lines.push(line);
-  for(let i=0;i<lines.length;i++){
-    let s=lines[i];
-    if(justify&&i<lines.length-1&&s.includes(' ')){
-      let a=s.split(' '),width=a.reduce((p,w)=>p+ctx.measureText(w).width,0),gap=(R-L-width)/(a.length-1),x=L;
-      for(let w of a){ctx.fillText(w,x,y);x+=ctx.measureText(w).width+gap}
-    }else ctx.fillText(s,L,y);
-    y+=13.8
-  }
-  return y
-}
-
-function draw(){
-  ctx.setTransform(3,0,0,3,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle='#000';
-  center('MEGBÍZÓLEVÉL',W/2,139,'bold');
-  let y=166;
-  y=para(`Alulírott ${val('nev')} (születési hely: ${val('szhely')}, születési idő: ${date('szido')}, anyja neve: ${val('anya')}), ${val('cim')} alatti lakos megbízom Csóri Miklós (címe: 2657 Tolmács, Zarándok út 19.) 11234 földmérő igazolvány számú földmérőt, hogy a ${val('telep')} településen ${val('hrsz')} helyrajzi számú földrészleten ${val('cel')} céljából földmérési munkálatokat végezzen.`,y,'',true);
-  y=Math.max(y+14,277);
-  y=para('A földmérési és térképészeti tevékenységről szóló 2012. évi XLVI. törvény 24. §',y)+14;
-  y=para('(1) bekezdése értelmében: „A földmérő a mérés helyét, illetve a földmérési jelet bármely ingatlanon át megközelítheti, azokon mérést végezhet, és ideiglenes földmérési jelet helyezhet el."',y,'italic',true)+14;
-  y=para('(3) bekezdése értelmében: „Az ingatlan, illetve az építmény tulajdonosa vagy használója az (1) bekezdésben felsorolt munkák végzését tűrni köteles, azok elvégzését nem akadályozhatja."',y,'italic',true)+42;
-  y=para(`Kelt: ${val('hely')}, ${date('datum',true)}`,y);
-  y+=35;center('………………………',469,y);center('megbízó aláírása',469,y+14);
-  return y+14<800
-}
-
-function pdf(){
-  let data=atob(page.toDataURL('image/jpeg',.97).split(',')[1]);
-  let jpg=Uint8Array.from(data,c=>c.charCodeAt(0));
-  let enc=new TextEncoder(),parts=[],offsets=[0],pos=0;
-  function push(v){let b=typeof v==='string'?enc.encode(v):v;parts.push(b);pos+=b.length}
-  function obj(n,s,stream){offsets[n]=pos;push(n+' 0 obj\n'+s);if(stream){push('\nstream\n');push(stream);push('\nendstream')}push('\nendobj\n')}
-  push('%PDF-1.4\n');
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.22 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
-  obj(4,`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
-  let c=enc.encode('q 595.22 0 0 842 0 0 cm /Im0 Do Q');
-  obj(5,`<< /Length ${c.length} >>`,c);
-  let x=pos;
-  push('xref\n0 6\n0000000000 65535 f \n');
-  for(let i=1;i<=5;i++)push(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
-  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
-  return new Blob(parts,{type:'application/pdf'})
-}
-
-let activeUrl=null;
-const openpdf=document.getElementById('openpdf'),statusEl=document.getElementById('status');
-function clearPDF(){if(activeUrl)URL.revokeObjectURL(activeUrl);activeUrl=null;openpdf.removeAttribute('href');statusEl.textContent=''}
-
-form.addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!draw()){error.textContent='A szöveg túl hosszú az egyoldalas nyomtatványhoz.';return}
-  clearPDF();
-  let url=URL.createObjectURL(pdf());
-  let a=document.createElement('a');
-  activeUrl=url;openpdf.href=url;
-  a.href=url;
-  a.download='Megbizolevel_'+val('telep').replace(/[^\p{L}\p{N}-]+/gu,'_')+'_'+val('hrsz').replace(/[^\p{L}\p{N}-]+/gu,'-')+'.pdf';
-  document.body.appendChild(a);a.click();a.remove();
-  statusEl.textContent='A PDF elkészült. Ha a letöltés nem indult el, használd az alábbi hivatkozást.';
   saveFields();
 });
 
-document.getElementById('reset').onclick=()=>{
-  if(confirm('Törlöd a saját adataidat? (A földmérő által előre kitöltött adatok megmaradnak.)')){
-    clearPDF();
-    ['nev','cim','szhely','szido','anya'].forEach(f=>{form.elements[f].value='';});
-    if(!_record?.datum) form.elements.datum.value=today();
-    error.textContent='';draw();
-    saveFields();
+// Warning modal OK
+document.getElementById('warnOk').addEventListener('click', () => {
+  document.getElementById('warnModal').classList.remove('show');
+});
+document.getElementById('warnModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('warnModal')) document.getElementById('warnModal').classList.remove('show');
+});
+
+// Reset
+document.getElementById('reset').onclick = () => {
+  if (confirm('Törlöd a saját adataidat? (A földmérő által előre kitöltött adatok megmaradnak.)')) {
+    ['nev','cim','szhely','szido','anya'].forEach(f => { form.elements[f].value = ''; });
+    if (!_record?.datum) form.elements.datum.value = today();
+    _signatureDataUrl = null; _signatureImg = null; updateSigPreview();
+    errorEl.textContent = ''; draw(); saveFields();
   }
 };
+
+// === SIGNATURE OVERLAY (from VITEL protocol) ===
+const sigOv = document.getElementById('sigOv');
+const sigCanvas = document.getElementById('sig');
+const sigCtx = sigCanvas.getContext('2d');
+let sigDrawing = false, sigHasInk = false, sigLast = null;
+
+function onSigViewport() { applySigVV(); orientSig(); }
+
+function openSign() {
+  sigHasInk = false;
+  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  sigOv.classList.add('show');
+  goFullscreen();
+  onSigViewport();
+  window.addEventListener('resize', onSigViewport);
+  window.addEventListener('orientationchange', onSigViewport);
+  const vv = window.visualViewport;
+  if (vv) { vv.addEventListener('resize', onSigViewport); vv.addEventListener('scroll', onSigViewport); }
+}
+
+function closeSign() {
+  sigOv.classList.remove('show');
+  window.removeEventListener('resize', onSigViewport);
+  window.removeEventListener('orientationchange', onSigViewport);
+  const vv = window.visualViewport;
+  if (vv) { vv.removeEventListener('resize', onSigViewport); vv.removeEventListener('scroll', onSigViewport); }
+  sigOv.style.width = ''; sigOv.style.height = '';
+  try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (_) {}
+  dropFullscreen();
+}
+
+function vpSize() {
+  const vv = window.visualViewport;
+  return vv ? { w: vv.width, h: vv.height } : { w: window.innerWidth, h: window.innerHeight };
+}
+
+function applySigVV() {
+  const s = vpSize();
+  sigOv.style.width = s.w + 'px';
+  sigOv.style.height = s.h + 'px';
+}
+
+function goFullscreen() {
+  const req = sigOv.requestFullscreen || sigOv.webkitRequestFullscreen || sigOv.webkitRequestFullScreen;
+  if (req) { try { const p = req.call(sigOv); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+}
+
+function dropFullscreen() {
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  if (fs && ex) { try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+}
+
+function onFsChange() {
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fs) {
+    try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  } else if (sigOv.classList.contains('show')) {
+    closeSign();
+  }
+}
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+
+function orientSig() {
+  const s = vpSize();
+  const landscape = s.w > s.h;
+  document.getElementById('sigArea').classList.toggle('show', landscape);
+  document.getElementById('sigRotate').style.display = landscape ? 'none' : 'flex';
+  if (landscape) requestAnimationFrame(fitSigCanvas);
+}
+
+function fitSigCanvas() {
+  if (!document.getElementById('sigArea').classList.contains('show')) return;
+  const r = sigCanvas.getBoundingClientRect();
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  if (sigCanvas.width === w && sigCanvas.height === h) return;
+  let prev = null;
+  if (sigHasInk && sigCanvas.width > 0 && sigCanvas.height > 0) {
+    prev = document.createElement('canvas');
+    prev.width = sigCanvas.width; prev.height = sigCanvas.height;
+    prev.getContext('2d').drawImage(sigCanvas, 0, 0);
+  }
+  sigCanvas.width = w; sigCanvas.height = h;
+  sigCtx.setTransform(d, 0, 0, d, 0, 0);
+  sigCtx.lineWidth = 2.6; sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round'; sigCtx.strokeStyle = '#1133cc';
+  if (prev) {
+    sigCtx.save(); sigCtx.setTransform(1, 0, 0, 1, 0, 0);
+    sigCtx.drawImage(prev, 0, 0, prev.width, prev.height, 0, 0, w, h);
+    sigCtx.restore();
+  }
+}
+
+new ResizeObserver(() => fitSigCanvas()).observe(sigCanvas);
+
+function sigPos(e) {
+  const r = sigCanvas.getBoundingClientRect();
+  const src = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+  return { x: src.clientX - r.left, y: src.clientY - r.top };
+}
+
+function sigStart(e) { e.preventDefault(); sigDrawing = true; sigLast = sigPos(e); }
+function sigMove(e) {
+  if (!sigDrawing) return; e.preventDefault();
+  const p = sigPos(e);
+  sigCtx.beginPath(); sigCtx.moveTo(sigLast.x, sigLast.y); sigCtx.lineTo(p.x, p.y); sigCtx.stroke();
+  sigLast = p; sigHasInk = true;
+}
+function sigEnd() { sigDrawing = false; }
+
+if (window.PointerEvent) {
+  sigCanvas.addEventListener('pointerdown', e => { sigStart(e); try { sigCanvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  sigCanvas.addEventListener('pointermove', sigMove);
+  sigCanvas.addEventListener('pointerup', sigEnd);
+  sigCanvas.addEventListener('pointercancel', sigEnd);
+} else {
+  sigCanvas.addEventListener('touchstart', sigStart, { passive: false });
+  sigCanvas.addEventListener('touchmove', sigMove, { passive: false });
+  sigCanvas.addEventListener('touchend', sigEnd);
+  sigCanvas.addEventListener('touchcancel', sigEnd);
+  sigCanvas.addEventListener('mousedown', sigStart);
+  sigCanvas.addEventListener('mousemove', sigMove);
+  sigCanvas.addEventListener('mouseup', sigEnd);
+}
+
+function sigDataURL(maxW) {
+  const sw = sigCanvas.width, sh = sigCanvas.height;
+  const scale = Math.min(1, (maxW || 900) / Math.max(1, sw));
+  if (scale >= 1) return sigCanvas.toDataURL('image/png');
+  const o = document.createElement('canvas');
+  o.width = Math.round(sw * scale); o.height = Math.round(sh * scale);
+  o.getContext('2d').drawImage(sigCanvas, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+
+document.getElementById('sigClear').onclick = () => { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); sigHasInk = false; };
+document.getElementById('sigCancel').onclick = () => closeSign();
+document.getElementById('sigDone').onclick = () => {
+  if (!sigHasInk) { alert('Előbb írj alá.'); return; }
+  const url = sigDataURL(900);
+  loadSignatureImage(url);
+  closeSign();
+  saveFields();
+};
+
+document.getElementById('btnSign').onclick = () => openSign();
+
+// === PDF RENDERING ===
+const W = 595, H = 842, L = 70.9, R = 524.3;
+const months = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+
+function today() { let d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); }
+
+function val(n) { return form.elements[n].value.trim() || '………………'; }
+function fmtDate(n, formal) {
+  let v = form.elements[n].value;
+  if (!v) return '………………';
+  if (n === 'szido') return v;
+  let [y, m, d] = v.split('-');
+  return formal ? `${y}. év ${months[+m-1]} hó ${+d}. nap.` : `${y}. ${m}. ${d}.`;
+}
+
+function pFont(style) { pCtx.font = `${style || ''} 12px "Times New Roman", "Liberation Serif", serif`.trim(); }
+function pCenter(t, x, y, style) { pFont(style); pCtx.fillText(t, x - pCtx.measureText(t).width / 2, y); }
+
+function pPara(t, y, style, justify) {
+  pFont(style);
+  let words = t.split(/\s+/), lines = [], line = '';
+  for (let w of words) {
+    if (line && pCtx.measureText(line + ' ' + w).width > R - L) { lines.push(line); line = ''; }
+    while (pCtx.measureText(w).width > R - L) {
+      let k = 1; while (k < w.length && pCtx.measureText(w.slice(0, k+1)).width <= R - L) k++;
+      if (line) { lines.push(line); line = ''; }
+      lines.push(w.slice(0, k)); w = w.slice(k);
+    }
+    line += (line ? ' ' : '') + w;
+  }
+  if (line) lines.push(line);
+  for (let i = 0; i < lines.length; i++) {
+    let s = lines[i];
+    if (justify && i < lines.length - 1 && s.includes(' ')) {
+      let a = s.split(' '), width = a.reduce((p, w) => p + pCtx.measureText(w).width, 0);
+      let gap = (R - L - width) / (a.length - 1), x = L;
+      for (let w of a) { pCtx.fillText(w, x, y); x += pCtx.measureText(w).width + gap; }
+    } else pCtx.fillText(s, L, y);
+    y += 13.8;
+  }
+  return y;
+}
+
+function draw() {
+  pCtx.setTransform(3, 0, 0, 3, 0, 0);
+  pCtx.fillStyle = 'white'; pCtx.fillRect(0, 0, W, H); pCtx.fillStyle = '#000';
+  pCenter('MEGBÍZÓLEVÉL', W / 2, 139, 'bold');
+  let y = 166;
+  const celVal = form.elements.cel.value.trim();
+  const celText = celVal || '………………';
+  y = pPara(`Alulírott ${val('nev')} (születési hely: ${val('szhely')}, születési idő: ${fmtDate('szido')}, anyja neve: ${val('anya')}), ${val('cim')} alatti lakos megbízom Csóri Miklós (címe: 2657 Tolmács, Zarándok út 19.) 11234 földmérő igazolvány számú földmérőt, hogy a ${val('telep')} településen ${val('hrsz')} helyrajzi számú földrészleten ${celText} földmérési munkálatokat végezzen.`, y, '', true);
+  y = Math.max(y + 14, 277);
+  y = pPara('A földmérési és térképészeti tevékenységről szóló 2012. évi XLVI. törvény 24. §', y) + 14;
+  y = pPara('(1) bekezdése értelmében: „A földmérő a mérés helyét, illetve a földmérési jelet bármely ingatlanon át megközelítheti, azokon mérést végezhet, és ideiglenes földmérési jelet helyezhet el."', y, 'italic', true) + 14;
+  y = pPara('(3) bekezdése értelmében: „Az ingatlan, illetve az építmény tulajdonosa vagy használója az (1) bekezdésben felsorolt munkák végzését tűrni köteles, azok elvégzését nem akadályozhatja."', y, 'italic', true) + 42;
+  y = pPara(`Kelt: ${val('hely')}, ${fmtDate('datum', true)}`, y);
+  y += 35;
+
+  if (_signatureImg) {
+    const maxSW = 120, maxSH = 45;
+    const ratio = Math.min(maxSW / _signatureImg.width, maxSH / _signatureImg.height);
+    const sw = _signatureImg.width * ratio, sh = _signatureImg.height * ratio;
+    pCtx.drawImage(_signatureImg, 469 - sw / 2, y - sh - 2, sw, sh);
+  }
+
+  pCenter('………………………', 469, y);
+  pCenter('megbízó aláírása', 469, y + 14);
+  return y + 14 < 800;
+}
+
+// PDF generation
+function genPdf() {
+  let data = atob(page.toDataURL('image/jpeg', .97).split(',')[1]);
+  let jpg = Uint8Array.from(data, c => c.charCodeAt(0));
+  let enc = new TextEncoder(), parts = [], offsets = [0], pos = 0;
+  function push(v) { let b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); pos += b.length; }
+  function obj(n, s, stream) { offsets[n] = pos; push(n + ' 0 obj\n' + s); if (stream) { push('\nstream\n'); push(stream); push('\nendstream'); } push('\nendobj\n'); }
+  push('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.22 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  let c = enc.encode('q 595.22 0 0 842 0 0 cm /Im0 Do Q');
+  obj(5, `<< /Length ${c.length} >>`, c);
+  let x = pos;
+  push('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) push(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+let activeUrl = null;
+const openpdf = document.getElementById('openpdf');
+const pdfStatus = document.getElementById('pdfStatus');
+
+document.getElementById('btnPdf').addEventListener('click', () => {
+  if (!draw()) { errorEl.textContent = 'A szöveg túl hosszú az egyoldalas nyomtatványhoz.'; return; }
+  if (activeUrl) URL.revokeObjectURL(activeUrl);
+  let url = URL.createObjectURL(genPdf());
+  activeUrl = url; openpdf.href = url;
+  let a = document.createElement('a');
+  a.href = url;
+  a.download = 'Megbizolevel_' + val('telep').replace(/[^\p{L}\p{N}-]+/gu, '_') + '_' + val('hrsz').replace(/[^\p{L}\p{N}-]+/gu, '-') + '.pdf';
+  document.body.appendChild(a); a.click(); a.remove();
+  pdfStatus.textContent = 'A PDF elkészült. Ha a letöltés nem indult el, használd az alábbi hivatkozást.';
+  saveFields();
+});
 </script>
 </body></html>
